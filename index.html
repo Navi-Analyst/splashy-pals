@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Splashy Pals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle, warm, playful — a calm aquarium for a 6-year-old
+   IDEA: a glass aquarium; bubbles carry sea friends up, a tap sets them free
+   PICTURE: the whole screen is the sea — light rays, swaying seaweed, sand, rising bubbles
+   COLOUR and TYPE: ocean blues to deep teal, warm sand, coral accent; Baloo 2, round and friendly
+   LAYOUT: full-screen game, slim glassy top bar, big start card centred */
+:root{color-scheme:light dark;--coral:#ff7a6b;--ink:#0b3550;--glass:rgba(255,255,255,.22)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f5f8a;font-family:"Baloo 2",ui-rounded,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bar{position:fixed;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:2}
+.pill{pointer-events:none;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:4px 16px;font-weight:800;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
+.pill small{font-weight:600;font-size:15px;opacity:.9}
+.sp{flex:1}
+.btn{pointer-events:auto;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer;padding:0}
+.btn svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btn .x{display:none}.btn.off .x{display:block}.btn.off{opacity:.65}
+.btn:focus-visible,.play:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.start{position:fixed;inset:0;display:grid;place-items:center;z-index:3;padding:20px;background:rgba(8,50,80,.25)}
+.card{text-align:center;color:#fff;max-width:420px}
+.big{width:150px;height:150px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:76px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(255,255,255,.08) 45%,rgba(180,235,255,.3) 100%);border:3px solid rgba(255,255,255,.85);box-shadow:inset -8px -10px 20px rgba(255,255,255,.15),0 10px 30px rgba(0,30,60,.3);animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(-4deg)}}
+h1{margin:6px 0 0;font-size:clamp(40px,11vw,56px);line-height:1.05;font-weight:800;text-shadow:0 3px 0 rgba(0,40,70,.35)}
+.card p{margin:6px 0 18px;font-size:19px;font-weight:600;text-wrap:balance}
+.play{font:inherit;font-size:30px;font-weight:800;color:#fff;background:var(--coral);border:0;border-radius:999px;padding:10px 52px 8px;cursor:pointer;box-shadow:0 6px 0 #d4574a,0 12px 24px rgba(0,0,0,.25)}
+.play:active{transform:translateY(4px);box-shadow:0 2px 0 #d4574a}
+.note{margin-top:18px!important;font-size:14px!important;font-weight:500!important;opacity:.85}
+.hide{display:none}
+.find{pointer-events:none;display:flex;align-items:center;gap:6px;background:#ffd34d;color:#0b3550;border:3px solid #fff;border-radius:999px;padding:0 14px 0 16px;font-weight:800;font-size:20px;box-shadow:0 4px 14px rgba(0,30,60,.25);white-space:nowrap}
+.find b{font-size:38px;line-height:1.2;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;display:inline-block}
+.dots{display:flex;gap:4px;margin-left:4px}.dots i{width:10px;height:10px;border-radius:50%;border:2px solid #0b3550;opacity:.55}.dots i.on{background:#ff7a6b;border-color:#ff7a6b;opacity:1}
+.find.hide{display:none}
+.lives{font-size:20px;padding:4px 12px;letter-spacing:2px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.over .score{font-size:clamp(64px,20vw,96px);font-weight:800;line-height:1;margin:4px 0 0;text-shadow:0 4px 0 rgba(0,40,70,.35)}
+.over .best{display:inline-block;background:#ffd34d;color:#0b3550;border-radius:999px;padding:2px 16px;font-weight:800;font-size:18px;margin:4px 0 18px}
+.find.new b{animation:pulse .6s ease-out 2}
+@keyframes pulse{50%{transform:scale(1.45)}}
+.modes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.play.alt{background:#2fb3a0;box-shadow:0 6px 0 #1f8a7a,0 12px 24px rgba(0,0,0,.25)}
+.play small{display:block;font-size:15px;font-weight:600;margin-top:-6px;opacity:.95}
+.play{padding:10px 30px 8px}
+.play.c3{background:#8a6cf0;box-shadow:0 6px 0 #6a4fc8,0 12px 24px rgba(0,0,0,.25)}
+@media (max-width:560px){.find{position:fixed;top:68px;left:50%;transform:translateX(-50%)}.bar .sp+.sp{display:none}.pill small{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.big{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="bar">
+  <div class="pill"><span id="count">0</span> <small id="lbl">friends set free</small></div>
+  <div class="pill lives hide" id="lives" aria-label="Lives left"></div>
+  <div class="sp"></div>
+  <div class="find hide" id="find">Find <b id="target">🐢</b><span class="dots" id="dots"></span></div>
+  <div class="sp"></div>
+  <button class="btn" id="homeBtn" aria-label="Back to start" title="Home">
+    <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+  </button>
+  <button class="btn" id="musicBtn" aria-label="Music on or off" title="Music">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="x" d="M3 3l18 18"/></svg>
+  </button>
+  <button class="btn" id="sfxBtn" aria-label="Sounds on or off" title="Sounds">
+    <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="x" d="M3 3l18 18"/></svg>
+  </button>
+</div>
+
+<div class="start over hide" id="over">
+  <div class="card">
+    <div class="big" id="overPic">🐠</div>
+    <h1 id="overTitle">Great catching!</h1>
+    <p class="score" id="overScore">0</p>
+    <p style="margin:0">friends caught</p>
+    <div class="best" id="overBest">Best: 0</div>
+    <div class="modes">
+      <button class="play c3" id="again">Play again</button>
+      <button class="play alt" id="overHome">Home</button>
+    </div>
+  </div>
+</div>
+
+<div class="start" id="start">
+  <div class="card">
+    <div class="big">🐠</div>
+    <h1>Splashy Pals</h1>
+    <p>Sea friends and dinos need your help. Pick a game!</p>
+    <div class="modes">
+      <button class="play" id="play">Pop them all<small>easy</small></button>
+      <button class="play alt" id="playFind">Find the friend<small>a bit harder</small></button>
+      <button class="play c3" id="playCatch">Catch the fish<small>drag the net</small></button>
+    </div>
+    <p class="note">No score to lose, no timer, no ads. Wrong taps or a jellyfish bump just make a wiggle.</p>
+  </div>
+</div>
+
+<script>
+{
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const countEl = document.getElementById('count');
+const lblEl = document.getElementById('lbl');
+let W = 0, H = 0, DPR = 1;
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  makeWeeds();
+}
+
+const FRIENDS = ['🐠','🐟','🐡','🐢','🐙','🦀','🐳','🐬','🦭','🦑','🦐','🦕','🦖','🐊','🦦','🐧'];
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const CHEERS = ['Hooray!','Splash-tastic!','You did it!','Wonderful!','Super popper!','Yay, friends!'];
+
+let bubbles = [], freed = [], parts = [], ambient = [], weeds = [];
+let pops = 0, spawnT = 0, running = false, t = 0, last = 0;
+let mode = 'free', target = '🐢', need = 4, got = 0;
+let fallers = [], net = { x: 0, tx: 0, wob: 0, inside: [] }, dragging = false, dragX0 = 0, net0 = 0, hasDragged = false, jellyHits = 0;
+const LIVES = 3, livesEl = document.getElementById('lives'), overEl = document.getElementById('over');
+function drawLives(){ livesEl.textContent = '💙'.repeat(LIVES - jellyHits) + '🤍'.repeat(jellyHits); }
+const findEl = document.getElementById('find'), targetEl = document.getElementById('target');
+let cheer = null, whale = null;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function makeWeeds(){
+  weeds = [];
+  const n = Math.max(5, Math.round(W / 90));
+  for (let i = 0; i < n; i++){
+    weeds.push({ x: (i + rnd(.1, .9)) * W / n, h: rnd(.14, .3) * H, ph: rnd(0, 6), w: rnd(8, 14),
+      c: pick(['#2f9e6a','#3fb37a','#278a5c','#55c08a']) });
+  }
+}
+for (let i = 0; i < 28; i++) ambient.push({ x: Math.random(), y: Math.random(), r: rnd(1.5, 4), s: rnd(.02, .06), ph: rnd(0, 6) });
+
+function radius(){ return Math.max(40, Math.min(72, Math.min(W, H) * .1)); }
+
+function chooseFriend(){
+  if (mode !== 'find') return pick(FRIENDS);
+  const none = !bubbles.some(b => b.f === target);
+  if (none || Math.random() < .38) return target;
+  return pick(FRIENDS.filter(f => f !== target));
+}
+function newTarget(){
+  target = pick(FRIENDS.filter(f => f !== target));
+  targetEl.textContent = target;
+  need = 3 + Math.floor(Math.random() * 3); got = 0; drawDots();
+  findEl.classList.remove('new'); void findEl.offsetWidth; findEl.classList.add('new');
+}
+function drawDots(){
+  document.getElementById('dots').innerHTML = Array.from({length: need}, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('');
+}
+function spawn(){
+  const r = radius() * rnd(.9, 1.1);
+  let x, tries = 0;
+  do { x = rnd(r + 6, W - r - 6); tries++; }
+  while (tries < 8 && bubbles.some(b => Math.abs(b.x - x) < r * 2 && b.y > H - r * 3));
+  const speedUp = (mode === 'find' ? .85 : 1) + Math.min(pops, 70) * .012;
+  bubbles.push({ x, x0: x, y: H + r, r, vy: (H / 10) * speedUp * rnd(.85, 1.15), ph: rnd(0, 6),
+    f: chooseFriend(), wob: rnd(8, 18), shake: 0 });
+}
+
+/* ---------- Sound: all made in code, nothing to download ---------- */
+let AC = null, master, musicGain, sfxGain, delayIn;
+let musicOn = true, sfxOn = true, nextBar = 0, barIdx = 0, schedTimer = null;
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const CHORDS = [[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,55,62]];
+const PENTA = [72,74,76,79,81,84,86,88];
+
+function initAudio(){
+  if (AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; return; }
+  master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+  musicGain = AC.createGain(); musicGain.gain.value = musicOn ? .4 : 0;
+  musicGain.connect(lp); lp.connect(master);
+  delayIn = AC.createDelay(1); delayIn.delayTime.value = .42;
+  const fb = AC.createGain(); fb.gain.value = .38; const wet = AC.createGain(); wet.gain.value = .45;
+  delayIn.connect(fb); fb.connect(delayIn); delayIn.connect(wet); wet.connect(lp);
+  musicGain.connect(delayIn);
+  sfxGain = AC.createGain(); sfxGain.gain.value = sfxOn ? .7 : 0; sfxGain.connect(master);
+}
+
+function tone(freq, at, dur, vol, type, dest, att){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(.0001, at);
+  g.gain.linearRampToValueAtTime(vol, at + att);
+  g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+  o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + .05);
+}
+
+function schedule(){
+  if (!AC) return;
+  while (nextBar < AC.currentTime + 1.2){
+    const ch = CHORDS[barIdx % CHORDS.length];
+    ch.forEach(n => tone(mf(n), nextBar, 4.8, .045, 'sine', musicGain, 1.4));
+    tone(mf(ch[0] - 12), nextBar, 4.6, .05, 'sine', musicGain, 1.0);
+    for (let k = 0; k < 4; k++){
+      if (Math.random() < .5) tone(mf(pick(PENTA)), nextBar + k + rnd(0, .3), 1.8, .035, 'triangle', musicGain, .03);
+    }
+    nextBar += 4; barIdx++;
+  }
+}
+
+function popSound(){
+  if (!AC || !sfxOn) return;
+  const now = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(1100, now + .07);
+  g.gain.setValueAtTime(.35, now); g.gain.exponentialRampToValueAtTime(.0001, now + .13);
+  o.connect(g); g.connect(sfxGain); o.start(now); o.stop(now + .15);
+  tone(mf(PENTA[pops % 6]), now + .03, 1.1, .14, 'triangle', sfxGain, .01);
+}
+
+function wrongSound(){
+  if (!AC || !sfxOn) return;
+  const now = AC.currentTime;
+  tone(mf(55), now, .35, .18, 'sine', sfxGain, .01);
+  tone(mf(52), now + .12, .4, .14, 'sine', sfxGain, .01);
+}
+function cheerSound(){
+  if (!AC || !sfxOn) return;
+  const now = AC.currentTime;
+  [72,76,79,84,88].forEach((n, i) => tone(mf(n), now + i * .11, .9, .12, 'triangle', sfxGain, .01));
+}
+
+function setBtn(btn, on){ btn.classList.toggle('off', !on); btn.setAttribute('aria-pressed', String(on)); }
+const musicBtn = document.getElementById('musicBtn'), sfxBtn = document.getElementById('sfxBtn');
+try {
+  musicOn = localStorage.getItem('bf-music') !== '0';
+  sfxOn = localStorage.getItem('bf-sfx') !== '0';
+} catch(e){}
+setBtn(musicBtn, musicOn); setBtn(sfxBtn, sfxOn);
+musicBtn.addEventListener('click', () => {
+  musicOn = !musicOn; setBtn(musicBtn, musicOn);
+  try { localStorage.setItem('bf-music', musicOn ? '1' : '0'); } catch(e){}
+  if (AC) musicGain.gain.setTargetAtTime(musicOn ? .4 : 0, AC.currentTime, .3);
+});
+sfxBtn.addEventListener('click', () => {
+  sfxOn = !sfxOn; setBtn(sfxBtn, sfxOn);
+  try { localStorage.setItem('bf-sfx', sfxOn ? '1' : '0'); } catch(e){}
+  if (AC) sfxGain.gain.setTargetAtTime(sfxOn ? .7 : 0, AC.currentTime, .05);
+});
+
+function startGame(m){
+  mode = m; pops = 0; bubbles = []; freed = []; parts = []; cheer = null; fallers = [];
+  net.x = net.tx = W / 2; net.inside = []; net.wob = 0; jellyHits = 0; drawLives();
+  livesEl.classList.toggle('hide', m !== 'catch'); overEl.classList.add('hide');
+  countEl.textContent = '0';
+  lblEl.textContent = m === 'find' ? 'found' : m === 'catch' ? 'caught' : 'friends set free';
+  findEl.classList.toggle('hide', m !== 'find');
+  if (m === 'find') newTarget();
+  initAudio();
+  if (AC){
+    AC.resume().catch(() => {});
+    nextBar = AC.currentTime + .2;
+    if (!schedTimer) schedTimer = setInterval(schedule, 250);
+  }
+  document.getElementById('start').classList.add('hide');
+  running = true; spawnT = 0.2;
+}
+document.getElementById('play').addEventListener('click', () => startGame('free'));
+document.getElementById('playFind').addEventListener('click', () => startGame('find'));
+document.getElementById('playCatch').addEventListener('click', () => startGame('catch'));
+function endGame(){
+  running = false; fallers = []; dragging = false;
+  let best = 0;
+  try { best = +localStorage.getItem('bf-best-catch') || 0; if (pops > best){ localStorage.setItem('bf-best-catch', pops); } } catch(e){}
+  const isNew = pops > best && pops > 0;
+  document.getElementById('overScore').textContent = pops;
+  document.getElementById('overTitle').textContent = isNew ? 'New best!' : pick(['Great catching!','Well done!','Super job!']);
+  document.getElementById('overBest').textContent = isNew ? 'Your best ever!' : 'Best: ' + best;
+  document.getElementById('overPic').textContent = isNew ? '🏆' : pick(['🐠','🐢','🦕','🐬']);
+  if (isNew) cheerSound();
+  setTimeout(() => overEl.classList.remove('hide'), 600);
+}
+document.getElementById('again').addEventListener('click', () => startGame('catch'));
+document.getElementById('overHome').addEventListener('click', () => document.getElementById('homeBtn').click());
+document.getElementById('homeBtn').addEventListener('click', () => {
+  overEl.classList.add('hide'); livesEl.classList.add('hide');
+  running = false; bubbles = []; fallers = []; mode = 'free';
+  findEl.classList.add('hide');
+  document.getElementById('start').classList.remove('hide');
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!AC) return;
+  if (document.hidden) AC.suspend().catch(() => {});
+  else if (running){ AC.resume().catch(() => {}); nextBar = Math.max(nextBar, AC.currentTime + .2); }
+});
+
+/* ---------- Tapping ---------- */
+cv.addEventListener('pointermove', e => {
+  if (!running || mode !== 'catch') return;
+  if (dragging){ net.tx = net0 + (e.clientX - dragX0) * 1.15; hasDragged = true; }
+  else if (e.pointerType === 'mouse') net.tx = e.clientX;
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointercancel', () => { dragging = false; });
+cv.addEventListener('pointerdown', e => {
+  if (mode === 'catch'){ if (running){ dragging = true; dragX0 = e.clientX; net0 = net.x; } return; }
+  if (!running) return;
+  const x = e.clientX, y = e.clientY;
+  for (let i = bubbles.length - 1; i >= 0; i--){
+    const b = bubbles[i];
+    if (Math.hypot(x - b.x, y - b.y) < b.r * 1.3){
+      if (mode === 'find' && b.f !== target){ b.shake = .45; wrongSound(); }
+      else pop(i);
+      return;
+    }
+  }
+});
+
+function pop(i){
+  const b = bubbles[i];
+  bubbles.splice(i, 1);
+  pops++;
+  countEl.textContent = pops;
+  lblEl.textContent = mode === 'find' ? 'found' : (pops === 1 ? 'friend set free' : 'friends set free');
+  popSound();
+  for (let k = 0; k < 12; k++){
+    const a = (k / 12) * Math.PI * 2 + rnd(-.2, .2), sp = rnd(120, 260);
+    parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(3, 7), life: 1, ring: false });
+  }
+  parts.push({ x: b.x, y: b.y, r: b.r, life: 1, ring: true });
+  const dir = b.x < W / 2 ? -1 : 1;
+  freed.push({ x: b.x, y: b.y, f: b.f, vx: dir * rnd(140, 200), life: 0, size: b.r * 1.15, dir });
+  let party = false;
+  if (mode === 'find'){
+    got++; drawDots();
+    if (got === need){ party = true; setTimeout(newTarget, 700); }
+  } else party = pops % 10 === 0;
+  if (party){
+    cheer = { text: pick(CHEERS), life: 0 };
+    cheerSound();
+    whale = { x: -160, y: H * rnd(.3, .5) };
+  }
+}
+
+/* ---------- Drawing ---------- */
+function drawSea(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#8fe0f0'); g.addColorStop(.35, '#3bb0d4'); g.addColorStop(.75, '#1a7fae'); g.addColorStop(1, '#0f5f8a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++){
+    const cx = (i + .5) * W / 5 + Math.sin(t * .25 + i * 1.7) * 40;
+    const lg = ctx.createLinearGradient(0, 0, 0, H * .8);
+    lg.addColorStop(0, 'rgba(255,255,255,.14)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.moveTo(cx - 30, 0); ctx.lineTo(cx + 30, 0); ctx.lineTo(cx + 110, H * .8); ctx.lineTo(cx - 10, H * .8); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for (const a of ambient){
+    a.y -= a.s * .016; if (a.y < -.02){ a.y = 1.02; a.x = Math.random(); }
+    ctx.beginPath(); ctx.arc(a.x * W + Math.sin(t + a.ph) * 6, a.y * H, a.r, 0, 7); ctx.fill();
+  }
+}
+
+function drawWhale(dt){
+  if (!whale) return;
+  whale.x += 70 * dt;
+  ctx.save(); ctx.globalAlpha = .55;
+  ctx.font = `${Math.min(W, H) * .28}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.translate(whale.x, whale.y + Math.sin(t) * 10); ctx.scale(-1, 1); ctx.fillText('🐋', 0, 0);
+  ctx.restore();
+  if (whale.x > W + 200) whale = null;
+}
+
+function drawFloor(){
+  for (const w of weeds){
+    const sway = Math.sin(t * .9 + w.ph) * 22;
+    ctx.strokeStyle = w.c; ctx.lineWidth = w.w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(w.x, H);
+    ctx.quadraticCurveTo(w.x - sway * .5, H - w.h * .55, w.x + sway, H - w.h); ctx.stroke();
+  }
+  const sg = ctx.createLinearGradient(0, H - 50, 0, H);
+  sg.addColorStop(0, '#f4dca6'); sg.addColorStop(1, '#e0bd7c');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H - 30 - Math.sin(x * .012) * 10 - Math.sin(x * .031) * 5);
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.font = `30px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#000'; ctx.fillText('🐚', W * .18, H - 26); ctx.fillText('⭐', W * .72, H - 24); ctx.fillText('🪸', W * .88, H - 40);
+}
+
+function drawBubble(b){
+  const x = b.x + (b.shake > 0 ? Math.sin(b.shake * 60) * 9 * (b.shake / .45) : 0), y = b.y, r = b.r;
+  const g = ctx.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.7, 'rgba(210,245,255,.12)'); g.addColorStop(1, 'rgba(220,250,255,.45)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2 + b.ph) * .15);
+  ctx.font = `${r * 1.05}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#000'; ctx.fillText(b.f, 0, r * .06); ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.ellipse(x - r * .42, y - r * .48, r * .2, r * .1, -.7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * .5, y + r * .45, r * .06, 0, 7); ctx.fill();
+}
+
+function netW(){ return Math.max(110, Math.min(170, W * .24)); }
+function netY(){ return H - Math.max(190, H * .27); }
+
+function spawnFaller(){
+  const r = Math.max(30, Math.min(48, Math.min(W, H) * .065));
+  const jelly = pops >= 3 && Math.random() < .2;
+  const speedUp = 1 + Math.min(pops, 60) * .012;
+  fallers.push({ x: rnd(r + 10, W - r - 10), y: -r, r, vy: (H / 7) * speedUp * rnd(.85, 1.15),
+    f: jelly ? '🪼' : pick(FRIENDS.filter(f => f !== '🐳')), jelly, ph: rnd(0, 6), sway: rnd(10, 30) });
+}
+
+function catchOne(f){
+  if (f.jelly){
+    net.wob = .5; wrongSound();
+    jellyHits++; drawLives();
+    if (jellyHits >= LIVES) endGame();
+    return;
+  }
+  pops++;
+  countEl.textContent = pops;
+  popSound();
+  const ny = netY();
+  for (let k = 0; k < 10; k++){
+    const a = -Math.PI * rnd(.1, .9), sp = rnd(100, 220);
+    parts.push({ x: f.x, y: ny, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(3, 6), life: 1, ring: false });
+  }
+  net.inside.push({ f: f.f, off: rnd(-.25, .25), t: 0 });
+  if (net.inside.length > 3) net.inside.shift();
+  if (pops % 10 === 0){ cheer = { text: pick(CHEERS), life: 0 }; cheerSound(); whale = { x: -160, y: H * rnd(.3, .5) }; }
+}
+
+function runCatch(dt){
+  const nw = netW(), ny = netY();
+  net.x += (net.tx - net.x) * Math.min(1, dt * 12);
+  net.x = Math.max(nw / 2, Math.min(W - nw / 2, net.x));
+  if (net.wob > 0) net.wob = Math.max(0, net.wob - dt);
+  if (running){
+    spawnT -= dt;
+    if (spawnT <= 0 && fallers.length < 5){ spawnFaller(); spawnT = Math.max(.65, 1.4 - pops * .012); }
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = fallers.length - 1; i >= 0; i--){
+    const f = fallers[i];
+    f.y += f.vy * dt;
+    const x = f.x + Math.sin(t * 1.6 + f.ph) * f.sway;
+    if (f.y > ny - 14 && f.y < ny + 26 && Math.abs(x - net.x) < nw / 2 + f.r * .3){
+      f.x = x; fallers.splice(i, 1); catchOne(f); continue;
+    }
+    if (f.y > H + f.r){ fallers.splice(i, 1); continue; }
+    ctx.save(); ctx.translate(x, f.y);
+    ctx.rotate(f.jelly ? Math.sin(t * 3 + f.ph) * .15 : -.45 + Math.sin(t * 5 + f.ph) * .2);
+    ctx.font = `${f.r * 1.4}px ${EMOJI_FONT}`; ctx.fillStyle = '#000'; ctx.fillText(f.f, 0, 0); ctx.restore();
+  }
+  drawNet(nw, ny);
+  if (running && !hasDragged){
+    const a = .6 + Math.sin(t * 4) * .3, hy = (ny + nw * .45 + H - 30) / 2 + 6;
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff';
+    ctx.font = '700 20px "Baloo 2", ui-rounded, sans-serif';
+    ctx.fillText('◀  slide your finger here  ▶', W / 2 + Math.sin(t * 3) * 14, hy);
+    ctx.restore();
+  }
+}
+
+function drawNet(nw, ny){
+  const x = net.x + (net.wob > 0 ? Math.sin(net.wob * 50) * 8 * (net.wob / .5) : 0);
+  const hw = nw / 2, deep = nw * .45;
+  ctx.save(); ctx.translate(x, ny);
+  ctx.fillStyle = 'rgba(0,40,70,.25)';
+  ctx.beginPath(); ctx.ellipse(0, deep + 22, hw * .8, 8, 0, 0, 7); ctx.fill();
+  for (const it of net.inside){
+    it.t += .016;
+    const bounce = Math.max(0, 1 - it.t * 2) * Math.abs(Math.sin(it.t * 14)) * 12;
+    ctx.font = `${nw * .26}px ${EMOJI_FONT}`;
+    ctx.fillStyle = '#000'; ctx.fillText(it.f, it.off * nw, deep * .45 - bounce);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.quadraticCurveTo(-hw * .9, deep, 0, deep + 6); ctx.quadraticCurveTo(hw * .9, deep, hw, 0); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5;
+  for (let k = -hw * 2; k < hw * 2; k += 16){
+    ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + deep, deep + 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k - deep, deep + 6); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(0, 0, hw, 10, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(0, -2, hw - 4, 6, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  ctx.restore();
+}
+
+function frame(now){
+  const dt = Math.min((now - last) / 1000 || 0, .05); last = now; t += dt;
+  drawSea(); drawWhale(dt); drawFloor();
+
+  if (mode === 'catch') runCatch(dt);
+  else if (running){
+    spawnT -= dt;
+    const every = Math.max(.7, 1.7 - pops * .015);
+    if (spawnT <= 0 && bubbles.length < 7){ spawn(); spawnT = every; }
+  }
+  for (let i = bubbles.length - 1; i >= 0; i--){
+    const b = bubbles[i];
+    if (b.shake > 0) b.shake = Math.max(0, b.shake - dt);
+    b.y -= b.vy * dt; b.x = b.x0 + Math.sin(t * 1.3 + b.ph) * b.wob;
+    if (b.y < -b.r * 1.2) bubbles.splice(i, 1);
+    else drawBubble(b);
+  }
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = freed.length - 1; i >= 0; i--){
+    const f = freed[i]; f.life += dt; f.x += f.vx * dt; f.y += Math.sin(f.life * 8) * 1.2;
+    const s = 1 + Math.min(f.life * 3, .3);
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.dir > 0 ? -s : s, s);
+    ctx.font = `${f.size}px ${EMOJI_FONT}`; ctx.fillStyle = '#000'; ctx.fillText(f.f, 0, 0); ctx.restore();
+    if (f.x < -100 || f.x > W + 100) freed.splice(i, 1);
+  }
+
+  for (let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i]; p.life -= dt * 2;
+    if (p.life <= 0){ parts.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    if (p.ring){
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + (1 - p.life) * .6), 0, 7); ctx.stroke();
+    } else {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (cheer){
+    cheer.life += dt;
+    const k = cheer.life, a = k < 1.6 ? 1 : Math.max(0, 1 - (k - 1.6) * 2);
+    const sc = Math.min(1, k * 4) * (1 + Math.sin(k * 6) * .04);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * .38); ctx.scale(sc, sc);
+    ctx.font = `800 ${Math.min(64, W * .13)}px "Baloo 2", ui-rounded, sans-serif`;
+    ctx.lineWidth = 10; ctx.strokeStyle = '#0b3550'; ctx.lineJoin = 'round';
+    ctx.strokeText(cheer.text, 0, 0); ctx.fillStyle = '#ffd34d'; ctx.fillText(cheer.text, 0, 0);
+    ctx.restore();
+    if (a <= 0) cheer = null;
+  }
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
